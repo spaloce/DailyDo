@@ -1,0 +1,224 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DailyDo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: @(ViewData["BaseColor"] as string ?? "#3b82f6");
+        }
+
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 70%, black) 100%) !important;
+        }
+
+        .bg-gradient-progress {
+            background: linear-gradient(90deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 60%, #00ff88) 100%) !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 80%, black) 100%) !important;
+            border: none !important;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+            .btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px color-mix(in srgb, var(--primary-color) 30%, transparent) !important;
+                background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 90%, black) 0%, color-mix(in srgb, var(--primary-color) 70%, black) 100%) !important;
+            }
+
+        .nav-tabs .nav-link.active {
+            border-bottom-color: var(--primary-color) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .modern-tabs .nav-link.active {
+            background: var(--primary-color) !important;
+            color: white !important;
+            border-color: var(--primary-color) !important;
+        }
+
+        .text-primary {
+            color: var(--primary-color) !important;
+        }
+
+        .stat-card h3 {
+            color: var(--primary-color) !important;
+        }
+
+        .task-item {
+            border-left: 4px solid var(--primary-color) !important;
+        }
+
+        .navbar-brand {
+            color: var(--primary-color) !important;
+            font-weight: bold;
+        }
+        .nav-link {
+            color: var(--primary-color) !important;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            background-color: var(--primary-color) !important;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color) !important;
+            box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--primary-color) 20%, transparent) !important;
+        }
+
+        /* Footer'ı en alta yapıştırma */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        main {
+            flex: 1 0 auto;
+        }
+
+        footer {
+            flex-shrink: 0;
+            margin-top: auto;
+        }
+
+        /* Modern tasarım stilleri */
+        .icon-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modern-tabs .nav-link {
+            padding: 12px 24px;
+            border: 2px solid transparent;
+            background: #f8f9fa;
+            color: #6c757d;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+            .modern-tabs .nav-link:hover:not(.active) {
+                border-color: var(--primary-color);
+                color: var(--primary-color);
+            }
+
+        .card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: none;
+            border-radius: 1rem;
+        }
+
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+            }
+
+        .welcome-card {
+            backdrop-filter: blur(10px);
+        }
+
+        .progress {
+            border-radius: 10px;
+            overflow: hidden;
+            height: 12px;
+        }
+
+        .progress-bar {
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container">
+                <a class="navbar-brand" href="/">
+                    <i class="bi bi-check-circle me-2"></i>DailyDo
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Index">
+                                    <i class="bi bi-house me-1"></i> Ana Sayfa
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Settings">
+                                    <i class="bi bi-gear me-1"></i> Ayarlar
+                                </a>
+                            </li>
+                        </ul>
+                        <ul class="navbar-nav">
+                            <li class="nav-item">
+                                <span class="navbar-text me-3">
+                                    <i class="bi bi-person me-1"></i> @User.Identity.Name
+                                </span>
+                            </li>
+                            <li class="nav-item">
+                                <form method="post" asp-page="/Logout">
+                                    <button type="submit" class="btn btn-outline-light btn-sm rounded-pill">
+                                        <i class="bi bi-box-arrow-right me-1"></i> Çıkış
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <ul class="navbar-nav ms-auto">
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Login">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Giriş
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Register">
+                                    <i class="bi bi-person-plus me-1"></i> Kayıt
+                                </a>
+                            </li>
+                        </ul>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-dark text-light py-4 mt-auto">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2025 DailyDo - Günlük Görev Planlayıcı</p>
+        </div>
+    </footer>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

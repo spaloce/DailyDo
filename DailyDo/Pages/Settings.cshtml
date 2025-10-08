@@ -1,0 +1,47 @@
+﻿@page
+@model DailyDo.Pages.SettingsModel
+@{
+    ViewData["Title"] = "Ayarlar";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Hesap Ayarları</h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+                    }
+
+                    <form method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Ad Soyad</label>
+                            <input type="text" class="form-control" asp-for="Input.FullName">
+                            <span asp-validation-for="Input.FullName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">E-posta</label>
+                            <input type="email" class="form-control" asp-for="Input.Email">
+                            <span asp-validation-for="Input.Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Tema Rengi</label>
+                            <input type="color" class="form-control form-control-color" asp-for="Input.BaseColor"
+                                   title="Uygulama teması için renk seçin">
+                            <span asp-validation-for="Input.BaseColor" class="text-danger"></span>
+                            <div class="form-text">Uygulamanın ana rengini buradan değiştirebilirsiniz.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

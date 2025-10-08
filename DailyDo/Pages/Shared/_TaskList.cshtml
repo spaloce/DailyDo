@@ -1,0 +1,362 @@
+﻿@using DailyDo.Pages
+@model IndexModel.TaskListPartialModel
+
+@if (!Model.Tasks.Any())
+{
+    <div class="text-center py-5">
+        <div class="empty-state">
+            <i class="bi bi-check-all text-muted" style="font-size: 4rem;"></i>
+            <h5 class="text-muted mt-3">Henüz görev bulunmuyor</h5>
+            <p class="text-muted">Yeni bir görev ekleyerek başlayın!</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="task-list">
+        @foreach (var task in Model.Tasks)
+        {
+            <div class="task-item card border-0 rounded-3 shadow-sm mb-3 @(task.IsCompleted ? "task-completed" : "")" data-task-id="@task.Id">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-start">
+                        <!-- Form'u düzelt: asp-* attribute'larını kaldır, data attribute'ları ekle -->
+                        <button type="button"
+                                class="btn @(task.IsCompleted ? "btn-success" : "btn-outline-primary") rounded-circle d-flex align-items-center justify-content-center toggle-task-btn"
+                                style="width: 44px; height: 44px;"
+                                data-task-id="@task.Id"
+                                title="@(task.IsCompleted ? "Tamamlandı" : "Tamamla")">
+                            <i class="bi @(task.IsCompleted ? "bi-check-lg" : "bi-circle") fs-5"></i>
+                        </button>
+
+                        <div class="flex-grow-1 ms-3">
+                            <div class="d-flex align-items-start justify-content-between">
+                                <div class="me-3">
+                                    <h6 class="task-title mb-2 @(task.IsCompleted ? "text-decoration-line-through text-muted" : "")">
+                                        @task.Title
+                                    </h6>
+                                    @if (!string.IsNullOrEmpty(task.Description))
+                                    {
+                                        <p class="task-description text-muted mb-2">@task.Description</p>
+                                    }
+                                </div>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger rounded-pill delete-task-btn"
+                                        data-task-id="@task.Id">
+                                    <i class="bi bi-trash me-1"></i>Sil
+                                </button>
+                            </div>
+
+                            <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+                                <span class="badge category-badge @GetCategoryClass(task.Category) rounded-pill">
+                                    <i class="bi @GetCategoryIcon(task.Category) me-1"></i>@GetCategoryName(task.Category)
+                                </span>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar3 me-1"></i>@task.DueDate.ToString("dd MMMM yyyy")
+                                </small>
+                                @if (task.IsCompleted && task.CompletedAt.HasValue)
+                                {
+                                    <small class="text-success">
+                                        <i class="bi bi-check2-circle me-1"></i>@task.CompletedAt.Value.ToString("dd MMM HH:mm")
+                                    </small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@functions {
+    private string GetCategoryClass(DailyDo.Models.TaskCategory category)
+    {
+        return category switch
+        {
+            DailyDo.Models.TaskCategory.Kişisel => "bg-info text-dark",
+            DailyDo.Models.TaskCategory.İş => "bg-primary",
+            DailyDo.Models.TaskCategory.Ev => "bg-warning text-dark",
+            DailyDo.Models.TaskCategory.Sağlık => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetCategoryIcon(DailyDo.Models.TaskCategory category)
+    {
+        return category switch
+        {
+            DailyDo.Models.TaskCategory.Kişisel => "bi-person",
+            DailyDo.Models.TaskCategory.İş => "bi-briefcase",
+            DailyDo.Models.TaskCategory.Ev => "bi-house",
+            DailyDo.Models.TaskCategory.Sağlık => "bi-heart",
+            _ => "bi-tag"
+        };
+    }
+
+    private string GetCategoryName(DailyDo.Models.TaskCategory category)
+    {
+        return category switch
+        {
+            DailyDo.Models.TaskCategory.Kişisel => "Kişisel",
+            DailyDo.Models.TaskCategory.İş => "İş",
+            DailyDo.Models.TaskCategory.Ev => "Ev",
+            DailyDo.Models.TaskCategory.Sağlık => "Sağlık",
+            _ => "Diğer"
+        };
+    }
+}
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Toggle Task Butonları
+            const toggleButtons = document.querySelectorAll(".toggle-task-btn");
+            toggleButtons.forEach(button => {
+                button.addEventListener("click", async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const taskId = button.getAttribute("data-task-id");
+                    const taskItem = button.closest(".task-item");
+                    const buttonIcon = button.querySelector("i");
+
+                    button.disabled = true;
+
+                    try {
+                        const formData = new FormData();
+                        formData.append("id", taskId);
+
+                        const response = await fetch("/Index?handler=ToggleTask", {
+                            method: "POST",
+                            body: formData,
+                            headers: {
+                                "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value,
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            // Buton görünümünü güncelle
+                            if (data.isCompleted) {
+                                button.classList.remove("btn-outline-primary");
+                                button.classList.add("btn-success");
+                                buttonIcon.className = "bi bi-check-lg fs-5";
+                                taskItem.classList.add("task-completed");
+                            } else {
+                                button.classList.remove("btn-success");
+                                button.classList.add("btn-outline-primary");
+                                buttonIcon.className = "bi bi-circle fs-5";
+                                taskItem.classList.remove("task-completed");
+                            }
+
+                            // Tüm istatistikleri güncelle
+                            updateAllStatistics(data);
+
+                            // Başarı mesajı
+                            showToast(data.isCompleted ? "Görev tamamlandı! ✅" : "Görev tekrar aktif edildi", "success");
+                        } else {
+                            showToast("Bir hata oluştu", "error");
+                        }
+                    } catch (err) {
+                        console.error("AJAX Hatası:", err);
+                        showToast("İşlem sırasında hata oluştu", "error");
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            });
+
+            // Delete Task Butonları
+            const deleteButtons = document.querySelectorAll(".delete-task-btn");
+            deleteButtons.forEach(button => {
+                button.addEventListener("click", async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const taskId = button.getAttribute("data-task-id");
+                    const taskItem = button.closest(".task-item");
+
+                    if (!confirm('Bu görevi silmek istediğinizden emin misiniz?')) {
+                        return;
+                    }
+
+                    button.disabled = true;
+
+                    try {
+                        const formData = new FormData();
+                        formData.append("id", taskId);
+
+                        const response = await fetch("/Index?handler=DeleteTask", {
+                            method: "POST",
+                            body: formData,
+                            headers: {
+                                "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value,
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            // Görevi kaldır
+                            taskItem.remove();
+
+                            // Tüm istatistikleri güncelle
+                            updateAllStatistics(data);
+
+                            showToast("Görev başarıyla silindi", "success");
+                        } else {
+                            showToast("Silme işlemi başarısız", "error");
+                        }
+                    } catch (err) {
+                        console.error("AJAX Hatası:", err);
+                        showToast("Silme işlemi sırasında hata oluştu", "error");
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            });
+
+            // Tüm istatistikleri güncelleme fonksiyonu
+            function updateAllStatistics(data) {
+                // 1. Progress Bar ve Badge güncelle
+                updateProgressBar(data);
+
+                // 2. İstatistik kartlarını güncelle
+                updateStatCards(data);
+
+                // 3. Sekme başlıklarındaki sayıları güncelle
+                updateTabCounts(data);
+            }
+
+            // Progress Bar güncelleme
+            function updateProgressBar(data) {
+                const progressBar = document.querySelector(".progress-bar");
+                const progressText = document.querySelector(".progress-text");
+                const completionBadge = document.querySelector(".badge.bg-primary.fs-6");
+
+                if (progressBar && progressText && completionBadge) {
+                    const newRate = parseFloat(data.completionRate);
+                    progressBar.style.width = newRate + "%";
+                    progressBar.setAttribute("aria-valuenow", newRate);
+                    progressText.textContent = newRate.toFixed(1) + "%";
+                    completionBadge.textContent = newRate.toFixed(1) + "%";
+                }
+
+                // Alt bilgiyi güncelle
+                const progressInfo = document.querySelector('.progress-info');
+                if (progressInfo) {
+                    progressInfo.innerHTML = `
+                        <small class="text-muted">${data.completedTasks} / ${data.totalTasks} görev tamamlandı</small>
+                        <small class="text-muted">Bugün: ${data.todayCompleted}/${data.todayTotal}</small>
+                    `;
+                }
+            }
+
+                // İstatistik kartlarını güncelleme (animasyonlu versiyon)
+            function updateStatCards(data) {
+                const cards = [
+                    { selector: '[data-stat-card="total-tasks"] .stat-value', value: data.totalTasks },
+                    { selector: '[data-stat-card="completed-tasks"] .stat-value', value: data.completedTasks },
+                    { selector: '[data-stat-card="completion-rate"] .stat-value', value: parseFloat(data.completionRate).toFixed(1) + "%" },
+                    { selector: '[data-stat-card="today-tasks"] .stat-value', value: data.todayTotal }
+                ];
+
+                cards.forEach(card => {
+                    const element = document.querySelector(card.selector);
+                    if (element) {
+                        // Animasyon efekti
+                        element.style.transform = 'scale(1.1)';
+                        setTimeout(() => {
+                            element.textContent = card.value;
+                            element.style.transform = 'scale(1)';
+                        }, 150);
+                    }
+                });
+
+                // Bugünün alt başlığını güncelle
+                const todaySub = document.querySelector('[data-stat-card="today-tasks"] .stat-subtitle');
+                if (todaySub) {
+                    todaySub.textContent = `${data.todayCompleted} tamamlandı`;
+                }
+            }
+
+            // Sekme başlıklarındaki sayıları güncelleme
+            function updateTabCounts(data) {
+                // Bugün sekmesi
+                const todayTab = document.querySelector('#today-tab .badge');
+                if (todayTab) {
+                    todayTab.textContent = data.todayTotal;
+                }
+
+                // Bu hafta sekmesindeki sayıyı güncellemek için ek API çağrısı gerekebilir
+                // Şimdilik sadece bugün sekmesini güncelliyoruz
+            }
+
+            // Toast mesajı fonksiyonu
+            function showToast(message, type = "info") {
+                // Mevcut toast'ları temizle
+                document.querySelectorAll('.alert.position-fixed').forEach(toast => toast.remove());
+
+                const toast = document.createElement("div");
+                toast.className = `alert alert-${type === "error" ? "danger" : "success"} alert-dismissible fade show position-fixed`;
+                toast.style.cssText = "top: 20px; right: 20px; z-index: 9999; min-width: 300px;";
+                toast.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.body.appendChild(toast);
+
+                // 3 saniye sonra kaldır
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.remove();
+                    }
+                }, 3000);
+            }
+        });
+    </script>
+<style>
+    .task-completed {
+        opacity: 0.7;
+        background: #f8f9fa;
+    }
+
+    .task-item {
+        transition: all 0.3s ease;
+        border-left: 4px solid var(--primary-color) !important;
+    }
+
+        .task-item:hover {
+            transform: translateX(5px);
+        }
+
+    .task-completed .task-item {
+        border-left-color: #28a745 !important;
+    }
+
+    .empty-state {
+        padding: 3rem 1rem;
+    }
+
+    .category-badge {
+        font-size: 0.75rem;
+        padding: 6px 12px;
+    }
+
+    .task-title {
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .task-description {
+        line-height: 1.5;
+        font-size: 0.9rem;
+    }
+
+    .toggle-task-btn:disabled,
+    .delete-task-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
