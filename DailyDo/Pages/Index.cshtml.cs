@@ -24,6 +24,7 @@ namespace DailyDo.Pages
         public List<DoTask> TomorrowTasks { get; set; } = new();
         public List<DoTask> ThisWeekTasks { get; set; } = new();
         public TaskStatsViewModel Stats { get; set; } = new();
+        public User Kullanici { get; set;}
 
         [BindProperty]
         public TaskViewModel NewTask { get; set; } = new();
@@ -151,6 +152,7 @@ namespace DailyDo.Pages
         private async Task LoadTasks()
         {
             var user = await _userManager.GetUserAsync(User);
+            Kullanici = await _userManager.GetUserAsync(User);
             if (user == null) return;
 
             var today = DateTime.Today;
